@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pat Pat Pat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE tender, quiet, a little smug: a cat enjoying itself
+   IDEA a pen-and-marker doodle on cold-press watercolour paper that comes alive under your hand
+   PICTURE the calico cat with its head tilted up; the inked arm is your cursor and pats it
+   COLOUR white embossed paper #f8f8f7, ink #1d1b1a, charcoal patches #3b3636, pink #f29aa0, cuff blue #9cc3e8
+   TYPE Gaegu hand lettering
+   LAYOUT one sheet of paper, drawing centred with air, a hand-lettered line and one button below */
+:root{color-scheme:light;--paper:#e6eefb;--ink:#1d1b1a;--soft:#5f6470;--line:#1d1b1a;--whisk:#1d1b1a;--cloud:#fdfdfc;--btn:#fff;--btnh:#eaf6ec}
+body.night{--paper:#1b2340;--ink:#f1ece0;--soft:#b9bfd3;--line:#e9e3d4;--whisk:#9aa0b4;--cloud:#2d3758;--btn:#26304f;--btnh:#323d63}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);transition:color .6s;color:var(--ink);font:17px/1.5 "Gaegu",ui-rounded,system-ui,sans-serif;overflow:hidden}
+main{position:relative;height:100%;display:grid;place-items:center;align-content:center;gap:6px;padding:16px max(5vw,16px,env(safe-area-inset-right,0px)) 28px max(5vw,16px,env(safe-area-inset-left,0px))}
+h1{margin:0;font-weight:700;font-size:clamp(32px,6vw,44px);line-height:1.05}
+#stage{width:min(92vw,520px,calc((100svh - 220px) * 400 / 470));aspect-ratio:400/470;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#stage:focus{outline:none}
+#stage.hide{cursor:none}
+#stage:focus-visible{outline:2px dashed var(--ink);outline-offset:6px;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+p{margin:0;color:var(--soft);font-size:20px;text-align:center}
+p b{color:var(--ink);font-variant-numeric:tabular-nums}
+button{font:700 20px "Gaegu",system-ui,sans-serif;color:var(--ink);background:var(--btn);border:1.6px solid var(--ink);border-radius:999px;min-height:44px;padding:4px 22px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+button:hover{background:var(--btnh)}
+button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.bg{position:fixed;inset:0;background:center/cover no-repeat;transition:opacity .8s}
+#bgDay{background-image:url(paper-day.webp)}
+#bgNight{background-image:url(paper-night.webp);opacity:0}
+body.night #bgNight{opacity:1}
+#moon,#stars{display:none}
+body.night #moon,body.night #stars{display:inline}
+body.night #sun{display:none}
+.btns{display:flex;gap:10px;justify-content:center;margin-top:4px}
+button[aria-pressed=true]{background:var(--btnh)}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="bg" id="bgDay"></div><div class="bg" id="bgNight"></div>
+<svg id="sky" aria-hidden="true">
+  <defs>
+    <filter id="wob2" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/>
+    </filter>
+    <path id="cloud" d="M8 30H72C84 30 86 14 74 12C72 0 56 -4 48 4C42 -8 22 -6 20 8C10 6 2 14 6 22C2 25 3 30 8 30Z"/>
+  </defs>
+  <g filter="url(#wob2)" fill="none" stroke="#1d1b1a" style="stroke:var(--line)" stroke-linecap="round" stroke-linejoin="round">
+    <g id="stars"></g>
+    <g id="sun">
+      <circle r="15" fill="#f6d426" stroke-width="1.6"/>
+      <path d="M-18 -10L-23 -13M-10 -18L-13 -23M0 -21V-27M10 -18L13 -23M18 -10L23 -13" stroke-width="1.5"/>
+    </g>
+    <g id="moon">
+      <path d="M5 -14.2A15 15 0 1 0 14.2 5A12.5 12.5 0 0 1 5 -14.2Z" fill="#f6e7a6" stroke-width="1.6"/>
+      <circle cx="-7" cy="4" r="2" stroke-width="1"/><circle cx="-2" cy="9.5" r="1.2" stroke-width="1"/>
+    </g>
+    <g id="clouds"></g>
+  </g>
+</svg>
+<main>
+  <h1>Pat, pat, pat</h1>
+  <svg id="stage" viewBox="0 0 400 470" role="img" tabindex="0" aria-label="A hand-drawn calico cat. Your pointer is an inked hand; press on the cat's head to pat it. Press Enter to pat with the keyboard.">
+    <defs>
+      <filter id="wob" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/>
+      </filter>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
+      <clipPath id="bodyClip"><path id="bodyShape" d="M192 249C176 292 150 338 151 385C152 410 168 420 190 420L228 420C250 420 266 410 266 385C266 338 244 292 228 249Z"/></clipPath>
+      <clipPath id="headClip"><circle cx="210" cy="195" r="57"/></clipPath>
+    </defs>
+
+    <g id="art" filter="url(#wob)" fill="none" stroke="#1d1b1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <linearGradient id="grassG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4fae3a"/><stop offset=".6" stop-color="#8cc63f"/><stop offset="1" stop-color="#d4e23a"/></linearGradient>
+      <g id="grass" fill="url(#grassG)" stroke-width="1.1"></g>
+      <path d="M62 420.5H340" stroke-width="2" style="stroke:var(--line)"/>
+      <path d="M74 432H126M150 441H196M238 432H318M286 441H338" stroke-width="1.4" style="stroke:var(--line)"/>
+      <g id="tail">
+        <path id="tWhite" fill="#fbfaf7" stroke="none"/>
+        <path id="tBase" fill="#3b3636" stroke="none"/>
+        <path id="tTip" fill="#3b3636" stroke="none"/>
+        <path id="tLine"/>
+      </g>
+      <g id="bodyG">
+        <use href="#bodyShape" fill="#fbfaf7" stroke="none"/>
+        <g clip-path="url(#bodyClip)" stroke="none" fill="#3b3636">
+          <path d="M148 348C160 338 177 344 179 362C181 379 166 390 150 385Z"/>
+          <path d="M251 298C264 293 276 304 274 320C272 335 257 339 253 328C249 318 244 305 251 298Z"/>
+        </g>
+        <path d="M192 249C176 292 150 338 151 385C152 410 168 420 188 420"/>
+        <path d="M228 249C244 292 266 338 266 385C266 410 250 420 230 420"/>
+        <path d="M193 342V411Q193 419 200 419Q207 419 207 411V352"/>
+        <path d="M211 352V411Q211 419 218 419Q225 419 225 411V342"/>
+        <path d="M182 280l-4 1M180 287l-4 2" stroke-width="1.2"/>
+        <path d="M241 300l4 1M243 306l4 2" stroke-width="1.2"/>
+      </g>
+      <g id="grassF" fill="url(#grassG)" stroke-width="1.1"></g>
+      <g id="purr" opacity="0" stroke-width="1.4" style="stroke:var(--line)">
+        <path d="M139 328q-5 7 0 14M131 324q-8 11 0 22"/>
+        <path d="M279 328q5 7 0 14M287 324q8 11 0 22"/>
+      </g>
+      <g id="headRot">
+        <g id="headSq">
+          <circle cx="210" cy="195" r="57.5" fill="#fbfaf7" stroke="none"/>
+          <path clip-path="url(#headClip)" fill="#3b3636" stroke="none" d="M146 164C172 151 204 150 228 160C248 170 258 190 258 215C258 228 255 238 250 247L290 247L290 100L130 100Z"/>
+          <circle cx="210" cy="195" r="58"/>
+          <g id="earL">
+            <path d="M166 158L160 122L196 139Z" fill="#3b3636" stroke="none"/>
+            <path d="M171 151L165 130L189 141Z" fill="#e8607a" stroke="none"/>
+            <path d="M166 158L160 122L196 139"/>
+          </g>
+          <g id="earR">
+            <path d="M224 139L260 122L254 158Z" fill="#3b3636" stroke="none"/>
+            <path d="M231 141L255 130L249 151Z" fill="#e8607a" stroke="none"/>
+            <path d="M224 139L260 122L254 158"/>
+          </g>
+          <g id="blush" filter="url(#soft)" stroke="none" fill="#f29aa0" opacity=".4">
+            <ellipse cx="179" cy="206" rx="10" ry="7"/>
+            <ellipse cx="243" cy="206" rx="10" ry="7"/>
+          </g>
+          <g id="eyes"></g>
+          <path d="M207 199.5L215 199.5L211 204.5Z" fill="#e5383b" stroke-width="1.1"/>
+          <g id="mouthG" stroke-width="1.4"></g>
+          <g id="whL" stroke-width="1.1" style="stroke:var(--whisk)">
+            <path d="M172 203C150 196 128 193 104 199"/>
+            <path d="M172 209C148 207 126 211 107 220"/>
+            <path d="M172 199C146 190 128 170 134 152C139 140 153 143 146 153"/>
+          </g>
+          <g id="whR" stroke-width="1.1" style="stroke:var(--whisk)">
+            <path d="M248 203C270 200 292 203 313 213"/>
+            <path d="M248 209C270 213 289 221 304 236"/>
+            <path d="M246 214C264 225 279 240 291 256"/>
+          </g>
+        </g>
+      </g>
+      <g id="hand" transform="translate(0 -400)">
+        <rect x="195" y="-420" width="40" height="520" fill="#fbfaf7" stroke="none"/>
+        <path d="M195 100V-420M235 100V-420"/>
+        <rect x="195" y="68" width="40" height="13" fill="#9cc3e8"/>
+        <path d="M172 110C158 108 150 122 160 132C164 136 170 134 171 128" fill="#f8dcc8"/>
+        <path fill="#f8dcc8" d="M168 128C166 112 180 100 200 98L232 98C250 98 262 110 258 126Q257 137 248 137Q242 141 236 136Q230 141 223 136Q216 141 209 136Q202 141 195 136Q186 140 180 134Q170 138 168 128Z"/>
+        <path d="M230 127V136M216 127V136M202 127V135" stroke-width="1.2"/>
+      </g>
+      <g id="fx" stroke-width="1.2"></g>
+    </g>
+  </svg>
+  <p id="msg" aria-live="polite">Watching you. Press on the head to pat.</p>
+  <div class="btns">
+    <button id="snd" type="button" aria-pressed="true">Sound on</button>
+    <button id="mode" type="button" aria-pressed="false">Night</button>
+  </div>
+</main>
+
+
+<script>
+{
+const $=id=>document.getElementById(id),stage=$('stage');
+const el={headRot:$('headRot'),headSq:$('headSq'),hand:$('hand'),earL:$('earL'),earR:$('earR'),eyes:$('eyes'),mouth:$('mouthG'),
+  blush:$('blush'),whL:$('whL'),whR:$('whR'),purr:$('purr'),fx:$('fx'),bodyG:$('bodyG'),msg:$('msg')};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lerp=(a,b,k)=>a+(b-a)*k,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
+const f1=n=>n.toFixed(1);
+const INK='#1d1b1a',PAPER='#fbfaf7';
+
+/* ---- tail, as in the clip; a slow wave that grows with contentment, thumps when annoyed ---- */
+const tEl={w:$('tWhite'),b:$('tBase'),tip:$('tTip'),line:$('tLine')};
+function drawTail(s,A){
+  const n=30,pts=[];
+  for(let i=0;i<=n;i++){const u=i/n;pts.push([188-95*u,414-8*u*u+A*u**1.5*Math.sin(2*Math.PI*1.1*u-1.9*s)])}
+  const top=[],bot=[];
+  pts.forEach((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty);tx/=L;ty/=L;
+    const h=6-i/n;top.push([p[0]+ty*h,p[1]-tx*h]);bot.push([p[0]-ty*h,p[1]+tx*h])});
+  const e=pts[n],q=pts[n-1];let dx=e[0]-q[0],dy=e[1]-q[1];const dl=Math.hypot(dx,dy);dx/=dl;dy/=dl;
+  const cap=[];for(let k=1;k<8;k++){const ang=Math.PI*k/8;cap.push([e[0]+(dy*Math.cos(ang)+dx*Math.sin(ang))*5,e[1]+(-dx*Math.cos(ang)+dy*Math.sin(ang))*5])}
+  const P=a=>a.map(p=>f1(p[0])+' '+f1(p[1])).join('L');
+  const seg=(i0,i1,cp)=>'M'+P(top.slice(i0,i1+1))+(cp?'L'+P(cap):'')+'L'+P(bot.slice(i0,i1+1).reverse())+'Z';
+  const i1=Math.round(.58*n),i2=Math.round(.72*n);
+  tEl.w.setAttribute('d',seg(0,n,true));tEl.b.setAttribute('d',seg(0,i1,false));tEl.tip.setAttribute('d',seg(i2,n,true));
+  tEl.line.setAttribute('d','M'+P(top)+'L'+P(cap)+'L'+P(bot.slice().reverse()))}
+
+/* ---- faces, drawn in the same ink ---- */
+const EY=[[190,190,1],[232,190,-1]]; // x, y, side (inner corner direction)
+function eyeSVG(mode,o){return EY.map(([x,y,sd])=>{const lx=x+o.lx,ly=y+o.ly;
+  switch(mode){
+    case 'open':case 'wide':{const k=mode==='wide'?1.28:1,ry=6.4*k*o.lid;
+      if(ry<1)return`<path d="M${x-6} ${y}L${x+6} ${y}"/>`;
+      return`<ellipse cx="${f1(lx)}" cy="${f1(ly)}" rx="${f1(5.2*k)}" ry="${f1(ry)}" fill="${INK}" stroke="none"/>`+
+        (o.lid>.5?`<circle cx="${f1(lx+1.8*k)}" cy="${f1(ly-2.4*k)}" r="${f1(1.7*k)}" fill="${PAPER}" stroke="none"/>`+(mode==='wide'?`<circle cx="${f1(lx-1.8)}" cy="${f1(ly+2.6)}" r=".9" fill="${PAPER}" stroke="none"/>`:''):'')}
+    case 'sleepy':return`<path d="M${f1(lx-5.4)} ${f1(ly-.5)}A5.4 6 0 0 0 ${f1(lx+5.4)} ${f1(ly-.5)}Z" fill="${INK}" stroke="none"/><path d="M${x-8} ${y-1.5}Q${x} ${y-3} ${x+8} ${y-1.5}"/>`;
+    case 'happy':return`<path d="M${x-9} ${f1(o.ey)}Q${x} ${f1(o.cy)} ${x+9} ${f1(o.ey)}"/>`;
+    case 'sleep':return`<path d="M${x-8} ${y}Q${x} ${y+6} ${x+8} ${y}"/>`;
+    case 'flat':return`<path d="M${x-8} ${y+(sd>0?-1:2)}L${x+8} ${y+(sd>0?2:-1)}"/><path d="M${x-7} ${y-9+(sd>0?-2:2)}L${x+7} ${y-9+(sd>0?2:-2)}" stroke-width="1.8"/>`;
+    case 'squint':return sd>0?`<path d="M${x-7} ${y-5}L${x+5} ${y}L${x-7} ${y+5}"/>`:`<path d="M${x+7} ${y-5}L${x-5} ${y}L${x+7} ${y+5}"/>`;
+  }}).join('')}
+const MOUTH={
+  w:'<path d="M203 207Q207 213 211 207Q215 213 219 207"/>',
+  smile:'<path d="M202 206Q207 215 211 208Q215 215 220 206"/>',
+  o:'<ellipse cx="211" cy="211" rx="3.2" ry="3.8" fill="#e8607a"/>',
+  yawn:'<ellipse cx="211" cy="213" rx="6" ry="8.5" fill="#3b3636"/><ellipse cx="211" cy="218" rx="4" ry="3" fill="#e8607a" stroke="none"/>',
+  flat:'<path d="M205 209.5L217 208.5"/>',
+  frown:'<path d="M204 212Q211 206 218 212"/>'};
+
+/* ---- state ---- */
+const st={c:0,press:0,bump:0,sq:0,lookX:0,lookY:0,blinkT:3,blink:0,lastPat:-9e3,lastSeen:performance.now(),pats:0,tilt:25,dist:0,
+  annoy:0,irr:0,lastMove:0,patTimes:[],surprise:0,act:null,actT:0,nextAct:4,earTw:0,earSide:0,perk:0,thump:0,zT:0,tailA:3,mode:'',sayT:0,mood:''};
+const hand={x:233,y:-60,tx:233,ty:-60,in:false,down:false,touchUp:0};
+let parts=[],auto=null;
+
+/* ---- grass: marker-green tufts along the ground, swaying ---- */
+const tufts=[];
+function makeGrass(){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const spots=[[68,'b'],[82,'b'],[96,'f'],[112,'b'],[128,'b'],[140,'f'],[160,'b'],[176,'b'],[194,'b'],[226,'b'],[244,'b'],[262,'b'],[278,'f'],[292,'b'],[306,'f'],[320,'b'],[334,'b']];
+  for(const [x,layer] of spots){const n=3+(rnd()*2|0),h=layer==='f'?12+rnd()*6:16+rnd()*12;let d='';
+    for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*4,hh=h*(.7+rnd()*.5),lean=(i-(n-1)/2)*4+(rnd()-.5)*4;
+      d+=`M${f1(bx-2.6)} 420Q${f1(bx-1.4+lean*.4)} ${f1(420-hh*.6)} ${f1(bx+lean)} ${f1(420-hh)}Q${f1(bx+2.2+lean*.4)} ${f1(420-hh*.5)} ${f1(bx+2.6)} 420Z`}
+    const g=document.createElementNS('http://www.w3.org/2000/svg','path');g.setAttribute('d',d);
+    $(layer==='f'?'grassF':'grass').appendChild(g);tufts.push({g,x,ph:rnd()*6})}}
+makeGrass();
+
+/* ---- sky: a still sun and line-drawn clouds drifting across the whole page ---- */
+const sky={k:1,left:0,top:0,clouds:[]};
+[[60,.9,7],[100,1.15,5],[34,.7,10],[128,.8,8]].forEach(([y,sc,v],i)=>{
+  const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#cloud');u.setAttribute('style','fill:var(--cloud)');u.setAttribute('stroke-width',f1(1.6/sc));
+  $('clouds').appendChild(u);sky.clouds.push({u,y,sc,v,x:innerWidth*(i/4)+Math.random()*80})});
+function layoutSky(){const r=stage.getBoundingClientRect();sky.k=r.width/400;sky.left=r.left;sky.top=r.top;
+  const tr=`translate(${f1(r.left+332*sky.k)} ${f1(r.top+70*sky.k)}) scale(${sky.k.toFixed(3)})`;$('sun').setAttribute('transform',tr);$('moon').setAttribute('transform',tr);
+  // stars scattered over the upper sky, kept clear of the moon
+  let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;sky.stars=[];let h='';
+  const n=Math.round(clamp(innerWidth/70,8,22));
+  for(let i=0;i<n;i++){const x=rnd()*innerWidth,y=12+rnd()*Math.max(120,r.top+170*sky.k),sc=.6+rnd()*.8;
+    if(Math.hypot(x-(r.left+332*sky.k),y-(r.top+70*sky.k))<40*sky.k)continue;
+    h+=`<path transform="translate(${f1(x)} ${f1(y)}) scale(${sc.toFixed(2)})" d="M0 -6Q1 -1 6 0Q1 1 0 6Q-1 1 -6 0Q-1 -1 0 -6Z" fill="#f6e7a6" stroke-width="1"/>`;sky.stars.push(rnd()*6)}
+  $('stars').innerHTML=h}
+addEventListener('resize',layoutSky);layoutSky();
+function drawSky(dt,s){const k=sky.k;
+  for(const c of sky.clouds){if(!reduce)c.x-=c.v*k*dt;if(c.x<-100*k*c.sc)c.x=innerWidth+20;
+    c.u.setAttribute('transform',`translate(${f1(c.x)} ${f1(sky.top+c.y*k+Math.sin(s*.3+c.y)*2*k)}) scale(${(k*c.sc).toFixed(3)})`)}
+  if(night&&!reduce)[...$('stars').children].forEach((e,i)=>e.setAttribute('opacity',(.55+.45*Math.sin(s*1.7+sky.stars[i])).toFixed(2)));
+  for(const t of tufts)t.g.setAttribute('transform',`rotate(${reduce?0:f1(Math.sin(s*1.4+t.ph)*3+Math.sin(s*.5)*1.5)} ${t.x} 420)`)}
+function mark(text,x,y,r=6){parts.push({kind:'txt',text,x,y,born:performance.now(),r});if(text==='!')sfx('mrrp');if(text==='hmph')sfx('hmph')}
+
+/* ---- sound: everything synthesised; starts on the first click or tap ---- */
+let ac=null,purrG=null,soundOn=true,night=false,cricketT=1;
+function audio(){if(ac||!soundOn)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();
+  const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;const ph=(i/ac.sampleRate)*25%1;d[i]=last*3.2*(.25+.75*Math.sin(Math.PI*ph)**2)}
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;
+  purrG=ac.createGain();purrG.gain.value=0;src.connect(lp).connect(purrG).connect(ac.destination);src.start()}catch(e){ac=null}}
+function noise(dur,type,freq,vol,t0){const n=ac.sampleRate*dur|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
+  const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;const g=ac.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start(t0)}
+function tone(f0,f1,f2,dur,vol,t0,form=1400){const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type='sawtooth';bp.type='bandpass';bp.Q.value=2.5;bp.frequency.value=form;
+  o.frequency.setValueAtTime(f0,t0);o.frequency.linearRampToValueAtTime(f1,t0+dur*.35);o.frequency.linearRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.04);g.gain.linearRampToValueAtTime(0,t0+dur);o.connect(bp).connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.05)}
+function sfx(k){if(!ac||!soundOn)return;try{const t=ac.currentTime;
+  if(k==='pat')noise(.12,'lowpass',380,.5,t);
+  else if(k==='mrrp')tone(500,760,600,.3,.07,t);
+  else if(k==='meow')tone(620,900,520,.65,.07,t);
+  else if(k==='yawn')tone(700,520,330,1.1,.05,t,900);
+  else if(k==='hmph')noise(.28,'bandpass',900,.35,t);
+  else if(k==='cricket'){for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=4300+Math.random()*200;
+    g.gain.setValueAtTime(0,t+i*.07);g.gain.linearRampToValueAtTime(.012,t+i*.07+.015);g.gain.linearRampToValueAtTime(0,t+i*.07+.05);o.connect(g).connect(ac.destination);o.start(t+i*.07);o.stop(t+i*.07+.06)}}
+  }catch(e){}}
+const sndBtn=$('snd'),modeBtn=$('mode');
+sndBtn.addEventListener('click',()=>{soundOn=!soundOn;sndBtn.textContent=soundOn?'Sound on':'Sound off';sndBtn.setAttribute('aria-pressed',soundOn);
+  if(ac){soundOn?ac.resume():ac.suspend()}else audio()});
+function setNight(v){night=v;document.body.classList.toggle('night',v);modeBtn.textContent=v?'Day':'Night';modeBtn.setAttribute('aria-pressed',v);try{localStorage.setItem('patcat-night',v?'1':'0')}catch(_){}}
+modeBtn.addEventListener('click',()=>{setNight(!night);audio()});
+try{if(localStorage.getItem('patcat-night')==='1')setNight(true)}catch(_){}
+addEventListener('pointerdown',()=>{audio();if(ac&&soundOn&&ac.state==='suspended')ac.resume()},{capture:true});
+
+function toSvg(e){const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=stage.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
+function region(x,y){if(Math.hypot(x-210,y-188)<66)return'head';if(((x-208)/58)**2+((y-345)/78)**2<1)return'body';return''}
+
+function pat(r,now){
+  const idle=(now-st.lastSeen)/1000;st.lastSeen=now;
+  if(idle>7&&st.surprise<=0){st.surprise=.7;st.act=null;mark('!',138,140,-8);return}
+  st.patTimes=st.patTimes.filter(t=>now-t<2000);st.patTimes.push(now);
+  if(st.patTimes.length>6&&st.annoy<=0){st.annoy=2.6;mark('hmph',96,150,-8);return}
+  if(st.annoy>0){st.annoy=Math.min(3,st.annoy+.3);return}
+  st.pats++;st.lastPat=now;st.bump=1;st.act=null;sfx('pat');
+  st.c=clamp(st.c+(r==='head'?.2:.12));
+  const j=Math.random();
+  parts.push({kind:'heart',x:100+j*30,y:175,born:now,r:-12+j*10});
+  parts.push({kind:'txt',text:'pat',x:300+j*26,y:118+j*16,born:now,r:8+j*10})}
+
+/* ---- input ---- */
+stage.addEventListener('pointerdown',e=>{auto=null;const p=toSvg(e);hand.in=true;hand.down=true;hand.tx=p.x;hand.ty=p.y;
+  if(e.pointerType!=='mouse'&&hand.y<0){hand.x=p.x;hand.y=-40}
+  try{stage.setPointerCapture(e.pointerId)}catch(_){}
+  st.dist=0;const r=region(p.x,p.y);if(r)pat(r,performance.now())});
+stage.addEventListener('pointermove',e=>{const p=toSvg(e);if(e.pointerType==='mouse'||hand.down){if(auto)return;
+  if(hand.down){const d=Math.hypot(p.x-hand.tx,p.y-hand.ty),et=Math.max(8,e.timeStamp-(st.lastMove||0))/1000;st.lastMove=e.timeStamp;st.dist+=d;
+    if(region(p.x,p.y)&&d/et>1300)st.irr+=Math.min(et,.1)*1.6;
+    if(st.irr>1&&st.annoy<=0){st.annoy=2.6;st.irr=0;mark('hmph',96,150,-8)}if(st.dist>65&&performance.now()-st.lastPat>220){st.dist=0;const r=region(p.x,p.y);if(r)pat(r,performance.now())}}
+  hand.in=true;hand.tx=p.x;hand.ty=p.y;if(e.pointerType==='mouse')stage.classList.add('hide')}});
+const up=e=>{hand.down=false;if(e&&e.pointerType&&e.pointerType!=='mouse')hand.touchUp=performance.now()};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!hand.down){hand.in=false;stage.classList.remove('hide')}});
+/* keyboard: Enter or Space brings the hand down for one pat */
+stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();auto={t0:performance.now()}}});
+function runAuto(now){const t=(now-auto.t0)/1000;hand.in=true;hand.tx=233;
+  if(t<.6){hand.ty=lerp(-40,118,1-(1-t/.6)**3);hand.down=false}
+  else if(t<1.4){const u=(t-.6)/.8;hand.ty=lerp(118,140,(1-Math.cos(2*Math.PI*u))/2);const d=u>.25&&u<.75;if(d&&!auto.done){auto.done=1;pat('head',now)}hand.down=d}
+  else if(t<2){hand.down=false;hand.ty=lerp(118,-80,((t-1.4)/.6)**3)}
+  else{auto=null;hand.in=false}}
+
+/* ---- idle behaviours ---- */
+const ACTS=[['look',2.2],['yawn',1.6],['ear',.5],['tilt',2.4],['blink2',.6]];
+function say(m){if(m!==st.mood){st.mood=m;el.msg.innerHTML=(st.pats?`<b>${st.pats}</b> ${st.pats===1?'pat':'pats'}. `:'')+m}}
+
+/* ---- loop ---- */
+let prev=performance.now();
+function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/1000;
+  if(auto)runAuto(now);
+  if(hand.touchUp&&now-hand.touchUp>1400){hand.in=false;hand.touchUp=0}
+  const gx=hand.in?hand.tx:hand.x,gy=hand.in?hand.ty:-90;
+  hand.x=damp(hand.x,gx,auto?60:22,dt);hand.y=damp(hand.y,gy,auto?60:hand.in?22:7,dt);
+  const r=region(hand.x,hand.y+(hand.down?6:0)),over=hand.in&&r==='head';
+  if(hand.in&&r&&(now-st.lastSeen)/1000>12&&st.surprise<=0){st.surprise=.8;st.act=null;mark('!',138,140,-8);st.lastSeen=now} // a hand over a dozing cat startles it
+  if(hand.in&&r&&!hand.down&&(now-st.lastSeen)/1000<6)st.lastSeen=now;
+  st.press=damp(st.press,hand.down&&r?1:0,18,dt);st.bump=Math.max(0,st.bump-dt*5);
+  st.annoy=Math.max(0,st.annoy-dt);st.irr=Math.max(0,st.irr-dt*.6);st.surprise=Math.max(0,st.surprise-dt);
+  if(now-st.lastPat>2500)st.c=clamp(st.c-dt*.05);
+  const idle=(now-st.lastSeen)/1000,c=st.c;
+  const sqT=over&&st.annoy<=0?Math.max(st.press,st.bump*.8):0;st.sq=damp(st.sq,sqT,20,dt);
+  // idle actions every few seconds while awake and alone
+  const calm=!hand.in&&c<.3&&st.annoy<=0&&st.surprise<=0&&idle<12;
+  if(st.act){st.actT-=dt;if(st.actT<=0)st.act=null}
+  else if(calm){st.nextAct-=dt;if(st.nextAct<=0){const a=ACTS[Math.random()*ACTS.length|0];st.act=a[0];st.actT=a[1];st.nextAct=3+Math.random()*4;if(a[0]==='yawn')sfx('yawn');if(a[0]==='tilt'&&Math.random()<.5)sfx('meow');
+    if(a[0]==='ear')st.earSide=Math.random()<.5?0:1;if(a[0]==='look')st.lookTo=[(Math.random()<.5?-1:1)*2.2,Math.random()*1.5-.8];if(a[0]==='tilt')st.tiltTo=Math.random()<.5?-8:8}}
+  if(!calm&&st.act&&st.act!=='ear')st.act=null;
+  // blinks
+  st.blinkT-=dt;if(st.blinkT<0||(st.act==='blink2'&&st.blink<=0&&st.actT>.25&&st.actT<.3)){st.blink=1;st.blinkT=2.5+Math.random()*3.5}st.blink=Math.max(0,st.blink-dt*7);
+  const lid=1-(st.blink>0?Math.sin(st.blink*Math.PI):0)*.95;
+  // gaze
+  let lx=Math.sin(s*.5)*.6,ly=0;
+  if(hand.in){lx=clamp((hand.x-210)/40,-1.6,1.6);ly=clamp((hand.y+30-190)/60,-2.2,1.2)}
+  else if(st.act==='look'){[lx,ly]=st.lookTo}
+  st.lookX=damp(st.lookX,lx,8,dt);st.lookY=damp(st.lookY,ly,8,dt);
+  // choose the expression
+  let eyes='open',mouth='w',msg='Watching you. Press on the head to pat.',perk=0,tiltAdd=0,earBack=0,tailA=1.5+9*c,tailSpd=1;
+  const sleepy=idle>12&&!hand.in,asleep=idle>17&&!hand.in;
+  if(st.surprise>0){eyes='wide';mouth='o';perk=1;tiltAdd=-4;msg='Oh! You startled it.'}
+  else if(st.annoy>0){eyes='flat';mouth='frown';earBack=1;tiltAdd=7;tailA=12;tailSpd=5;msg='Too fast! Give it a second.'}
+  else if(st.sq>.2||(c>.5)){eyes='happy';mouth=c>.85?'smile':'w';msg=c>.85?'Purring away.':'Leaning into it.'}
+  else if(c>.25){eyes='sleepy';mouth='w';msg='Content. A few more?'}
+  else if(asleep){eyes='sleep';mouth='w';tailA=.8;msg='Fast asleep. Pat to wake it.'}
+  else if(sleepy){eyes='sleepy';tailA=1;msg='Getting sleepy…'}
+  else if(st.act==='yawn'){eyes='squint';mouth='yawn';tiltAdd=6;msg='Big yawn.'}
+  else if(over&&!hand.down){eyes='wide';perk=1;msg='Ooh, a hand. Go on.'}
+  else if(hand.in){perk=.5;msg='Watching your hand.'}
+  if(st.act==='tilt'&&eyes==='open')tiltAdd=st.tiltTo;
+  if(asleep){st.zT-=dt;if(st.zT<0){st.zT=1.6;mark('z',262+Math.random()*10,150,8)}}
+  say(msg);
+  // ears
+  st.perk=damp(st.perk,perk,8,dt);
+  if(st.act==='ear'&&st.actT>.25)st.earTw=1;st.earTw=Math.max(0,st.earTw-dt*6);
+  const tw=Math.sin(st.earTw*Math.PI)*14;
+  const eb=Math.max(st.sq*16,earBack*24);
+  el.earL.setAttribute('transform',`rotate(${f1(-eb+st.perk*5-(st.earSide===0?tw:0))} 180 150)`);
+  el.earR.setAttribute('transform',`rotate(${f1(eb-st.perk*5+(st.earSide===1?tw:0))} 240 150)`);
+  // head
+  st.tilt=damp(st.tilt,25-5*c+tiltAdd,st.surprise>0?14:4,dt);
+  const sq=st.sq,jolt=st.surprise>0?-3*Math.sin(st.surprise/.7*Math.PI):0;
+  el.headRot.setAttribute('transform',`translate(0 ${f1(jolt)}) rotate(${f1(st.tilt)} 210 195)`);
+  el.headSq.setAttribute('transform',`translate(185.5 247.6) scale(${(1+.05*sq).toFixed(3)} ${(1-.1*sq).toFixed(3)}) translate(-185.5 -247.6)`);
+  const bp=st.press*(r==='body'?1:0);
+  el.bodyG.setAttribute('transform',`translate(208 420) scale(${(1+.025*bp).toFixed(3)} ${(1-.035*bp).toFixed(3)}) translate(-208 -420)`);
+  // face
+  const key=eyes+mouth;
+  el.eyes.innerHTML=eyeSVG(eyes,{lx:st.lookX,ly:st.lookY,lid:eyes==='open'||eyes==='wide'?lid:1,cy:184-5*c-2*sq,ey:192+sq});
+  if(key!==st.mode){st.mode=key;el.mouth.innerHTML=MOUTH[mouth]}
+  el.blush.setAttribute('opacity',(.35+.65*c-(st.annoy>0?.2:0)).toFixed(2));
+  st.tailA=damp(st.tailA,tailA,3,dt);st.thump+=dt*tailSpd;
+  drawTail(reduce?0:st.thump,st.tailA);
+  el.whL.setAttribute('transform',`rotate(${f1((reduce?0:Math.sin(s*3)*1.5)+4*sq-(eyes==='wide'?4:0))} 172 205)`);
+  el.whR.setAttribute('transform',`rotate(${f1(-(reduce?0:Math.sin(s*3+1)*1.5)-4*sq+(eyes==='wide'?4:0))} 248 205)`);
+  el.purr.setAttribute('opacity',(st.annoy>0?0:clamp(c*1.2-.2)*.9).toFixed(2));el.purr.setAttribute('transform',`translate(${reduce?0:f1(Math.sin(s*40)*.8)} 0)`);
+  // the inked arm
+  const press=st.press*7-st.bump*3;
+  el.hand.setAttribute('transform',`translate(${f1(hand.x)} ${f1(hand.y+press)}) rotate(${f1(st.tilt-4)}) translate(-213 -136)`);
+  for(let i=parts.length-1;i>=0;i--)if(now-parts[i].born>1700)parts.splice(i,1);
+  el.fx.innerHTML=parts.map(p=>{const a=(now-p.born)/1000,o=Math.max(0,1-a/1.7).toFixed(2),y=p.y-a*42,sc=(.8+.35*Math.min(a,1)).toFixed(2);
+    const tr=`translate(${f1(p.x+Math.sin(a*4)*4)} ${f1(y)}) rotate(${f1(p.r)}) scale(${sc})`;
+    return p.kind==='heart'?`<path transform="${tr}" opacity="${o}" fill="#f29aa0" d="M0 3C-6 -4 -14 3 0 13C14 3 6 -4 0 3Z"/>`
+      :`<text transform="${tr}" opacity="${o}" style="fill:var(--line)" stroke="none" font-family="Gaegu, sans-serif" font-weight="700" font-size="${p.text==='pat'?20:24}">${p.text}</text>`}).join('');
+  drawSky(dt,s);
+  if(purrG)purrG.gain.value=damp(purrG.gain.value,soundOn&&st.annoy<=0?clamp(c*1.3-.25)*.7:0,3,dt);
+  if(night&&soundOn&&ac){cricketT-=dt;if(cricketT<0){cricketT=.6+Math.random()*1.4;sfx('cricket')}}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
