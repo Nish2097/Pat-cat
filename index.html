@@ -338,6 +338,7 @@ stage.addEventListener('pointermove',e=>{const p=toSvg(e);if(e.pointerType==='mo
   if(hand.down){const d=Math.hypot(p.x-hand.tx,p.y-hand.ty),et=Math.max(8,e.timeStamp-(st.lastMove||0))/1000;st.lastMove=e.timeStamp;st.dist+=d;
     if(region(p.x,p.y)&&d/et>1300)st.irr+=Math.min(et,.1)*1.6;
     if(st.irr>1&&st.annoy<=0){st.annoy=2.6;st.irr=0;mark('hmph',96,150,-8)}if(st.dist>65&&performance.now()-st.lastPat>220){st.dist=0;const r=region(p.x,p.y);if(r)pat(r,performance.now())}}
+  if(Math.hypot(p.x-hand.tx,p.y-hand.ty)>1.5)st.moveAt=performance.now();
   hand.in=true;hand.tx=p.x;hand.ty=p.y;if(e.pointerType==='mouse')stage.classList.add('hide')}});
 const up=e=>{hand.down=false;if(e&&e.pointerType&&e.pointerType!=='mouse')hand.touchUp=performance.now()};
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
@@ -362,8 +363,9 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
   const gx=hand.in?hand.tx:hand.x,gy=hand.in?hand.ty:-90;
   hand.x=damp(hand.x,gx,auto?60:22,dt);hand.y=damp(hand.y,gy,auto?60:hand.in?22:7,dt);
   const r=region(hand.x,hand.y+(hand.down?6:0)),over=hand.in&&r==='head';
-  if(hand.in&&r&&(now-st.lastSeen)/1000>12&&st.surprise<=0){st.surprise=.8;st.act=null;mark('!',138,140,-8);st.lastSeen=now} // a hand over a dozing cat startles it
-  if(hand.in&&r&&!hand.down&&(now-st.lastSeen)/1000<6)st.lastSeen=now;
+  const beingPat=now-st.lastPat<900&&st.annoy<=0,watching=hand.in&&!hand.down&&now-(st.moveAt||0)<1500&&!beingPat;
+  if(hand.in&&(r||watching)&&(now-st.lastSeen)/1000>12&&st.surprise<=0){st.surprise=.8;st.act=null;mark('!',138,140,-8);st.lastSeen=now} // a hand over a dozing cat startles it
+  if(hand.in&&(r||watching)&&!hand.down&&(now-st.lastSeen)/1000<6)st.lastSeen=now;
   st.press=damp(st.press,hand.down&&r?1:0,18,dt);st.bump=Math.max(0,st.bump-dt*5);
   st.annoy=Math.max(0,st.annoy-dt);st.irr=Math.max(0,st.irr-dt*.6);st.surprise=Math.max(0,st.surprise-dt);
   if(now-st.lastPat>2500)st.c=clamp(st.c-dt*.05);
@@ -380,15 +382,17 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
   const lid=1-(st.blink>0?Math.sin(st.blink*Math.PI):0)*.95;
   // gaze
   let lx=Math.sin(s*.5)*.6,ly=0;
-  if(hand.in){lx=clamp((hand.x-210)/40,-1.6,1.6);ly=clamp((hand.y+30-190)/60,-2.2,1.2)}
+  if(hand.in){lx=clamp((hand.x-210)/28,-3.2,3.2);ly=clamp((hand.y-175)/45,-2.6,2)}
   else if(st.act==='look'){[lx,ly]=st.lookTo}
-  st.lookX=damp(st.lookX,lx,8,dt);st.lookY=damp(st.lookY,ly,8,dt);
+  st.lookX=damp(st.lookX,lx,12,dt);st.lookY=damp(st.lookY,ly,12,dt);
   // choose the expression
-  let eyes='open',mouth='w',msg='Watching you. Press on the head to pat.',perk=0,tiltAdd=0,earBack=0,tailA=1.5+9*c,tailSpd=1;
+  let eyes='open',mouth='w',msg='Watching you. Press on the head to pat.',perk=0,headX=0,tiltAdd=0,earBack=0,tailA=1.5+9*c,tailSpd=1;
   const sleepy=idle>12&&!hand.in,asleep=idle>17&&!hand.in;
   if(st.surprise>0){eyes='wide';mouth='o';perk=1;tiltAdd=-4;msg='Oh! You startled it.'}
   else if(st.annoy>0){eyes='flat';mouth='frown';earBack=1;tiltAdd=7;tailA=12;tailSpd=5;msg='Too fast! Give it a second.'}
-  else if(st.sq>.2||(c>.5)){eyes='happy';mouth=c>.85?'smile':'w';msg=c>.85?'Purring away.':'Leaning into it.'}
+  else if(beingPat||st.sq>.2){eyes='happy';mouth=c>.85?'smile':'w';msg=c>.6?'Purring away.':'Leaning into it.'}
+  else if(watching){eyes=over?'wide':'open';perk=over?1:.7;headX=clamp((hand.x-210)/22,-6,6);tiltAdd=clamp((hand.x-215)/16,-8,8)-(hand.y<150?3:0);msg=over?'Ooh, a hand. Go on.':'Watching your hand.'}
+  else if(c>.5){eyes='happy';msg='Content. A few more?'}
   else if(c>.25){eyes='sleepy';mouth='w';msg='Content. A few more?'}
   else if(asleep){eyes='sleep';mouth='w';tailA=.8;msg='Fast asleep. Pat to wake it.'}
   else if(sleepy){eyes='sleepy';tailA=1;msg='Getting sleepy…'}
@@ -406,9 +410,9 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
   el.earL.setAttribute('transform',`rotate(${f1(-eb+st.perk*5-(st.earSide===0?tw:0))} 180 150)`);
   el.earR.setAttribute('transform',`rotate(${f1(eb-st.perk*5+(st.earSide===1?tw:0))} 240 150)`);
   // head
-  st.tilt=damp(st.tilt,25-5*c+tiltAdd,st.surprise>0?14:4,dt);
+  st.tilt=damp(st.tilt,25-5*c+tiltAdd,st.surprise>0?14:5,dt);st.headX=damp(st.headX||0,headX,5,dt);
   const sq=st.sq,jolt=st.surprise>0?-3*Math.sin(st.surprise/.7*Math.PI):0;
-  el.headRot.setAttribute('transform',`translate(0 ${f1(jolt)}) rotate(${f1(st.tilt)} 210 195)`);
+  el.headRot.setAttribute('transform',`translate(${f1(st.headX)} ${f1(jolt)}) rotate(${f1(st.tilt)} 210 195)`);
   el.headSq.setAttribute('transform',`translate(185.5 247.6) scale(${(1+.05*sq).toFixed(3)} ${(1-.1*sq).toFixed(3)}) translate(-185.5 -247.6)`);
   const bp=st.press*(r==='body'?1:0);
   el.bodyG.setAttribute('transform',`translate(208 420) scale(${(1+.025*bp).toFixed(3)} ${(1-.035*bp).toFixed(3)}) translate(-208 -420)`);
@@ -421,7 +425,7 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
   drawTail(reduce?0:st.thump,st.tailA);
   el.whL.setAttribute('transform',`rotate(${f1((reduce?0:Math.sin(s*3)*1.5)+4*sq-(eyes==='wide'?4:0))} 172 205)`);
   el.whR.setAttribute('transform',`rotate(${f1(-(reduce?0:Math.sin(s*3+1)*1.5)-4*sq+(eyes==='wide'?4:0))} 248 205)`);
-  el.purr.setAttribute('opacity',(st.annoy>0?0:clamp(c*1.2-.2)*.9).toFixed(2));el.purr.setAttribute('transform',`translate(${reduce?0:f1(Math.sin(s*40)*.8)} 0)`);
+  st.purrV=damp(st.purrV||0,beingPat?1:0,beingPat?6:3,dt);el.purr.setAttribute('opacity',(st.purrV*.9).toFixed(2));el.purr.setAttribute('transform',`translate(${reduce?0:f1(Math.sin(s*40)*.8)} 0)`);
   // the inked arm
   const press=st.press*7-st.bump*3;
   el.hand.setAttribute('transform',`translate(${f1(hand.x)} ${f1(hand.y+press)}) rotate(${f1(st.tilt-4)}) translate(-213 -136)`);
@@ -431,7 +435,7 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
     return p.kind==='heart'?`<path transform="${tr}" opacity="${o}" fill="#f29aa0" d="M0 3C-6 -4 -14 3 0 13C14 3 6 -4 0 3Z"/>`
       :`<text transform="${tr}" opacity="${o}" style="fill:var(--line)" stroke="none" font-family="Gaegu, sans-serif" font-weight="700" font-size="${p.text==='pat'?20:24}">${p.text}</text>`}).join('');
   drawSky(dt,s);
-  if(purrG)purrG.gain.value=damp(purrG.gain.value,soundOn&&st.annoy<=0?clamp(c*1.3-.25)*.7:0,3,dt);
+  if(purrG)purrG.gain.value=damp(purrG.gain.value,soundOn&&beingPat?.4+.35*c:0,beingPat?6:3,dt);
   if(night&&soundOn&&ac){cricketT-=dt;if(cricketT<0){cricketT=.6+Math.random()*1.4;sfx('cricket')}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
