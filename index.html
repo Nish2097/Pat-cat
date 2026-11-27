@@ -20,6 +20,14 @@ html,body{height:100%}
 body{margin:0;background:var(--paper);transition:color .6s;color:var(--ink);font:17px/1.5 "Gaegu",ui-rounded,system-ui,sans-serif;overflow:hidden}
 main{position:relative;height:100%;display:grid;place-items:center;align-content:center;gap:6px;padding:16px max(5vw,16px,env(safe-area-inset-right,0px)) 28px max(5vw,16px,env(safe-area-inset-left,0px))}
 h1{margin:0;font-weight:700;font-size:clamp(32px,6vw,44px);line-height:1.05}
+.stats{position:fixed;z-index:2;top:max(14px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));font:400 17px/1.2 "Gaegu",system-ui,sans-serif;color:var(--soft);background:var(--btn);border:1.6px solid var(--ink);border-radius:14px;padding:6px 12px 7px;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.stats b{color:var(--ink);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;display:inline-block;transition:transform .15s}
+.stats b.bump{transform:scale(1.18)}
+.stats i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e8607a;margin-left:6px;vertical-align:2px;opacity:0;transition:opacity .4s}
+.stats.live i{opacity:1;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-width:600px){main{padding-top:86px}}
+@media(prefers-reduced-motion:reduce){.stats.live i{animation:none}.stats b{transition:none}}
 #stage{width:min(92vw,520px,calc((100svh - 220px) * 400 / 470));aspect-ratio:400/470;display:block;touch-action:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
 #stage:focus{outline:none}
 #stage.hide{cursor:none}
@@ -66,6 +74,7 @@ button[aria-pressed=true]{background:var(--btnh)}
     <g id="clouds"></g>
   </g>
 </svg>
+<div class="stats" id="stats" hidden><div><b id="visN">0</b> visitors</div><div><b id="patN">0</b> pats in total<i title="Live"></i></div></div>
 <main>
   <h1>Pat, pat, pat</h1>
   <svg id="stage" viewBox="0 0 400 470" role="img" tabindex="0" aria-label="A hand-drawn calico cat. Your pointer is an inked hand; press on the cat's head to pat it. Press Enter to pat with the keyboard.">
@@ -216,6 +225,33 @@ const st={c:0,press:0,bump:0,sq:0,lookX:0,lookY:0,blinkT:3,blink:0,lastPat:-9e3,
 const hand={x:233,y:-60,tx:233,ty:-60,in:false,down:false,touchUp:0};
 let parts=[],auto=null;
 
+/* ---- shared counters: every pat from every visitor, and unique visitors (free Abacus counter API) ---- */
+const API='https://abacus.jasoncameron.dev',NS='nish2097-pat-cat';
+const G={pats:null,visitors:null,queue:0,sending:false},statsEl=$('stats'),patN=$('patN'),visN=$('visN');
+const fmt=n=>Math.max(0,n).toLocaleString('en-US');
+async function call(path){const r=await fetch(API+path,{cache:'no-store'});if(!r.ok)throw r.status;return (await r.json()).value}
+function bump(e){e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),160)}
+function showStats(){if(G.pats===null&&G.visitors===null)return;statsEl.hidden=false;
+  const p=fmt((G.pats||0)+G.queue),v=fmt(G.visitors||1);
+  if(patN.textContent!==p){patN.textContent=p;bump(patN)}if(visN.textContent!==v){visN.textContent=v;bump(visN)}}
+function recordPat(){G.queue=Math.min(G.queue+1,200);showStats();pump()}
+function pump(){if(G.sending||!G.queue)return;G.sending=true;
+  call(`/hit/${NS}/pats`).then(v=>{G.queue--;G.pats=Math.max(G.pats||0,v);G.sending=false;showStats();setTimeout(pump,450)})
+    .catch(()=>{G.sending=false;setTimeout(pump,3000)})}
+let seen=false;try{seen=localStorage.getItem('patcat-visitor')==='1'}catch(_){}
+(seen?call(`/get/${NS}/visitors`).catch(()=>call(`/hit/${NS}/visitors`)):call(`/hit/${NS}/visitors`))
+  .then(v=>{G.visitors=v;try{localStorage.setItem('patcat-visitor','1')}catch(_){}showStats()}).catch(()=>{});
+call(`/get/${NS}/pats`).then(v=>{G.pats=Math.max(G.pats||0,v);showStats()}).catch(e=>{if(e===404){G.pats=0;showStats()}});
+function stream(key,apply){try{const es=new EventSource(`${API}/stream/${NS}/${key}`);
+  es.onmessage=e=>{try{const v=JSON.parse(e.data).value;if(typeof v==='number'){apply(v);statsEl.classList.add('live');showStats()}}catch(_){}};
+  es.onerror=()=>statsEl.classList.remove('live')}catch(_){}}
+stream('pats',v=>{G.pats=Math.max(G.pats||0,v)});
+stream('visitors',v=>{G.visitors=Math.max(G.visitors||0,v)});
+// fallback refresh in case live updates are unavailable
+setInterval(()=>{if(document.hidden||statsEl.classList.contains('live'))return;
+  call(`/get/${NS}/pats`).then(v=>{G.pats=Math.max(G.pats||0,v);showStats()}).catch(()=>{});
+  call(`/get/${NS}/visitors`).then(v=>{G.visitors=Math.max(G.visitors||0,v);showStats()}).catch(()=>{})},15000);
+
 /* ---- grass: marker-green tufts along the ground, swaying ---- */
 const tufts=[];
 function makeGrass(){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -287,7 +323,7 @@ function pat(r,now){
   st.patTimes=st.patTimes.filter(t=>now-t<2000);st.patTimes.push(now);
   if(st.patTimes.length>6&&st.annoy<=0){st.annoy=2.6;mark('hmph',96,150,-8);return}
   if(st.annoy>0){st.annoy=Math.min(3,st.annoy+.3);return}
-  st.pats++;st.lastPat=now;st.bump=1;st.act=null;sfx('pat');
+  st.pats++;st.lastPat=now;st.bump=1;st.act=null;sfx('pat');recordPat();
   st.c=clamp(st.c+(r==='head'?.2:.12));
   const j=Math.random();
   parts.push({kind:'heart',x:100+j*30,y:175,born:now,r:-12+j*10});
@@ -316,7 +352,7 @@ function runAuto(now){const t=(now-auto.t0)/1000;hand.in=true;hand.tx=233;
 
 /* ---- idle behaviours ---- */
 const ACTS=[['look',2.2],['yawn',1.6],['ear',.5],['tilt',2.4],['blink2',.6]];
-function say(m){if(m!==st.mood){st.mood=m;el.msg.innerHTML=(st.pats?`<b>${st.pats}</b> ${st.pats===1?'pat':'pats'}. `:'')+m}}
+function say(m){if(m!==st.mood||st.pats!==st.saidPats){st.mood=m;st.saidPats=st.pats;el.msg.innerHTML=(st.pats?`<b>${st.pats}</b> from you. `:'')+m}}
 
 /* ---- loop ---- */
 let prev=performance.now();

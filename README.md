@@ -8,6 +8,7 @@ An interactive, hand-drawn cat you can pat. Your pointer becomes an inked arm th
 - **Scene:** textured paper, line-drawn clouds drifting across the page, swaying marker-green grass.
 - **Day / night:** a button switches to a dark version of the paper with a crescent moon and twinkling stars. The choice is remembered.
 - **Sound:** synthesised in the browser (pats, purring, meows, yawns, crickets at night), with an on/off button.
+- **Live counters:** the top-left card shows how many people have visited and how many times the cat has been patted by everyone, updating live. Counts are stored with the free [Abacus](https://abacus.jasoncameron.dev) counter API under the namespace `nish2097-pat-cat` (keys `pats` and `visitors`). Each browser counts as one visitor; pats are sent one at a time to stay inside the API's rate limit. If the API can't be reached the card simply stays hidden.
 - Works with mouse, touch and keyboard (Enter or Space on the drawing pats the cat), and respects reduced-motion settings.
 
 ## Run it
