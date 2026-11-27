@@ -39,41 +39,25 @@ button{font:700 20px "Gaegu",system-ui,sans-serif;color:var(--ink);background:va
 button:hover{background:var(--btnh)}
 button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 button:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
-.bg{position:fixed;inset:0;background:center/cover no-repeat;transition:opacity .8s}
+.bg{position:fixed;inset:0;background:center/cover no-repeat;transition:opacity .8s;will-change:opacity;transform:translateZ(0)}
 #bgDay{background-image:url(paper-day.webp)}
 #bgNight{background-image:url(paper-night.webp);opacity:0}
 body.night #bgNight{opacity:1}
-#moon,#stars{display:none}
-body.night #moon,body.night #stars{display:inline}
-body.night #sun{display:none}
 .btns{display:flex;gap:10px;justify-content:center;margin-top:4px}
 button[aria-pressed=true]{background:var(--btnh)}
-#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.spr{position:absolute;left:0;top:0;overflow:visible;will-change:transform}
+.moon,.star{display:none}
+body.night .moon,body.night .star{display:block}
+body.night .sun{display:none}
+.star{animation:tw 2.2s ease-in-out infinite alternate;will-change:opacity}
+@keyframes tw{from{opacity:.3}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.star{animation:none}}
 </style>
 </head>
 <body>
 <div class="bg" id="bgDay"></div><div class="bg" id="bgNight"></div>
-<svg id="sky" aria-hidden="true">
-  <defs>
-    <filter id="wob2" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/>
-    </filter>
-    <path id="cloud" d="M8 30H72C84 30 86 14 74 12C72 0 56 -4 48 4C42 -8 22 -6 20 8C10 6 2 14 6 22C2 25 3 30 8 30Z"/>
-  </defs>
-  <g filter="url(#wob2)" fill="none" stroke="#1d1b1a" style="stroke:var(--line)" stroke-linecap="round" stroke-linejoin="round">
-    <g id="stars"></g>
-    <g id="sun">
-      <circle r="15" fill="#f6d426" stroke-width="1.6"/>
-      <path d="M-18 -10L-23 -13M-10 -18L-13 -23M0 -21V-27M10 -18L13 -23M18 -10L23 -13" stroke-width="1.5"/>
-    </g>
-    <g id="moon">
-      <path d="M5 -14.2A15 15 0 1 0 14.2 5A12.5 12.5 0 0 1 5 -14.2Z" fill="#f6e7a6" stroke-width="1.6"/>
-      <circle cx="-7" cy="4" r="2" stroke-width="1"/><circle cx="-2" cy="9.5" r="1.2" stroke-width="1"/>
-    </g>
-    <g id="clouds"></g>
-  </g>
-</svg>
+<div id="sky" aria-hidden="true"></div>
 <div class="stats" id="stats" hidden><div><b id="visN">0</b> visitors</div><div><b id="patN">0</b> pats in total<i title="Live"></i></div></div>
 <main>
   <h1>Pat, pat, pat</h1>
@@ -83,7 +67,7 @@ button[aria-pressed=true]{background:var(--btnh)}
         <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="n"/>
         <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/>
       </filter>
-      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
+      <radialGradient id="blushG"><stop offset="0" stop-color="#f29aa0"/><stop offset=".55" stop-color="#f29aa0" stop-opacity=".75"/><stop offset="1" stop-color="#f29aa0" stop-opacity="0"/></radialGradient>
       <clipPath id="bodyClip"><path id="bodyShape" d="M192 249C176 292 150 338 151 385C152 410 168 420 190 420L228 420C250 420 266 410 266 385C266 338 244 292 228 249Z"/></clipPath>
       <clipPath id="headClip"><circle cx="210" cy="195" r="57"/></clipPath>
     </defs>
@@ -132,9 +116,9 @@ button[aria-pressed=true]{background:var(--btnh)}
             <path d="M231 141L255 130L249 151Z" fill="#e8607a" stroke="none"/>
             <path d="M224 139L260 122L254 158"/>
           </g>
-          <g id="blush" filter="url(#soft)" stroke="none" fill="#f29aa0" opacity=".4">
-            <ellipse cx="179" cy="206" rx="10" ry="7"/>
-            <ellipse cx="243" cy="206" rx="10" ry="7"/>
+          <g id="blush" stroke="none" fill="url(#blushG)" opacity=".4">
+            <ellipse cx="179" cy="206" rx="14" ry="10.5"/>
+            <ellipse cx="243" cy="206" rx="14" ry="10.5"/>
           </g>
           <g id="eyes"></g>
           <path d="M207 199.5L215 199.5L211 204.5Z" fill="#e5383b" stroke-width="1.1"/>
@@ -194,8 +178,8 @@ function drawTail(s,A){
   const P=a=>a.map(p=>f1(p[0])+' '+f1(p[1])).join('L');
   const seg=(i0,i1,cp)=>'M'+P(top.slice(i0,i1+1))+(cp?'L'+P(cap):'')+'L'+P(bot.slice(i0,i1+1).reverse())+'Z';
   const i1=Math.round(.58*n),i2=Math.round(.72*n);
-  tEl.w.setAttribute('d',seg(0,n,true));tEl.b.setAttribute('d',seg(0,i1,false));tEl.tip.setAttribute('d',seg(i2,n,true));
-  tEl.line.setAttribute('d','M'+P(top)+'L'+P(cap)+'L'+P(bot.slice().reverse()))}
+  SA(tEl.w,'d',seg(0,n,true));SA(tEl.b,'d',seg(0,i1,false));SA(tEl.tip,'d',seg(i2,n,true));
+  SA(tEl.line,'d','M'+P(top)+'L'+P(cap)+'L'+P(bot.slice().reverse()))}
 
 /* ---- faces, drawn in the same ink ---- */
 const EY=[[190,190,1],[232,190,-1]]; // x, y, side (inner corner direction)
@@ -263,26 +247,43 @@ function makeGrass(){let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147
     $(layer==='f'?'grassF':'grass').appendChild(g);tufts.push({g,x,ph:rnd()*6})}}
 makeGrass();
 
-/* ---- sky: a still sun and line-drawn clouds drifting across the whole page ---- */
-const sky={k:1,left:0,top:0,clouds:[]};
+/* ---- sky: separate small sprites (sun, moon, stars, clouds) so moving them never repaints the page ---- */
+const SVGNS='http://www.w3.org/2000/svg',skyEl=$('sky');let sprN=0;
+const CLOUD='M8 30H72C84 30 86 14 74 12C72 0 56 -4 48 4C42 -8 22 -6 20 8C10 6 2 14 6 22C2 25 3 30 8 30Z';
+function sprite(cls,vb,inner,sw){const id='wb'+(++sprN),e=document.createElementNS(SVGNS,'svg');e.setAttribute('class','spr '+cls);e.setAttribute('viewBox',vb.join(' '));
+  e.innerHTML=`<defs><filter id="${id}" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></defs>`+
+    `<g filter="url(#${id})" fill="none" stroke="#1d1b1a" style="stroke:var(--line)" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+  skyEl.appendChild(e);e.vb=vb;return e}
+function place(e,x,y,scale){const w=e.vb[2]*scale,h=e.vb[3]*scale;e.setAttribute('width',f1(w));e.setAttribute('height',f1(h));
+  e.style.transform=`translate3d(${f1(x+e.vb[0]*scale)}px,${f1(y+e.vb[1]*scale)}px,0)`}
+const sunEl=sprite('sun',[-30,-32,60,62],'<circle r="15" fill="#f6d426"/><path d="M-18 -10L-23 -13M-10 -18L-13 -23M0 -21V-27M10 -18L13 -23M18 -10L23 -13" stroke-width="1.5"/>',1.6);
+const moonEl=sprite('moon',[-30,-30,60,60],'<path d="M5 -14.2A15 15 0 1 0 14.2 5A12.5 12.5 0 0 1 5 -14.2Z" fill="#f6e7a6"/><circle cx="-7" cy="4" r="2" stroke-width="1"/><circle cx="-2" cy="9.5" r="1.2" stroke-width="1"/>',1.6);
+const sky={k:1,top:0,clouds:[],stars:[]};
 [[60,.9,7],[100,1.15,5],[34,.7,10],[128,.8,8]].forEach(([y,sc,v],i)=>{
-  const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#cloud');u.setAttribute('style','fill:var(--cloud)');u.setAttribute('stroke-width',f1(1.6/sc));
-  $('clouds').appendChild(u);sky.clouds.push({u,y,sc,v,x:innerWidth*(i/4)+Math.random()*80})});
-function layoutSky(){const r=stage.getBoundingClientRect();sky.k=r.width/400;sky.left=r.left;sky.top=r.top;
-  const tr=`translate(${f1(r.left+332*sky.k)} ${f1(r.top+70*sky.k)}) scale(${sky.k.toFixed(3)})`;$('sun').setAttribute('transform',tr);$('moon').setAttribute('transform',tr);
-  // stars scattered over the upper sky, kept clear of the moon
-  let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;sky.stars=[];let h='';
-  const n=Math.round(clamp(innerWidth/70,8,22));
-  for(let i=0;i<n;i++){const x=rnd()*innerWidth,y=12+rnd()*Math.max(120,r.top+170*sky.k),sc=.6+rnd()*.8;
-    if(Math.hypot(x-(r.left+332*sky.k),y-(r.top+70*sky.k))<40*sky.k)continue;
-    h+=`<path transform="translate(${f1(x)} ${f1(y)}) scale(${sc.toFixed(2)})" d="M0 -6Q1 -1 6 0Q1 1 0 6Q-1 1 -6 0Q-1 -1 0 -6Z" fill="#f6e7a6" stroke-width="1"/>`;sky.stars.push(rnd()*6)}
-  $('stars').innerHTML=h}
-addEventListener('resize',layoutSky);layoutSky();
+  const e=sprite('cloud',[-4,-12,94,48],`<path d="${CLOUD}" style="fill:var(--cloud)"/>`,f1(1.6/sc));sky.clouds.push({e,y,sc,v,x:innerWidth*(i/4)+Math.random()*80})});
+function layoutSky(){const r=stage.getBoundingClientRect(),k=sky.k=r.width/400;sky.top=r.top;
+  const sx=r.left+332*k,sy=r.top+70*k;place(sunEl,sx,sy,k);place(moonEl,sx,sy,k);
+  for(const c of sky.clouds){const w=c.e.vb[2]*k*c.sc,h=c.e.vb[3]*k*c.sc;c.e.setAttribute('width',f1(w));c.e.setAttribute('height',f1(h))}
+  sky.stars.forEach(e=>e.remove());sky.stars=[];
+  let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;const n=Math.round(clamp(innerWidth/70,8,22));
+  for(let i=0;i<n;i++){const x=rnd()*innerWidth,y=12+rnd()*Math.max(120,r.top+170*k),sc=.6+rnd()*.8,d=rnd();
+    if(Math.hypot(x-sx,y-sy)<40*k)continue;
+    const e=sprite('star',[-8,-8,16,16],'<path d="M0 -6Q1 -1 6 0Q1 1 0 6Q-1 1 -6 0Q-1 -1 0 -6Z" fill="#f6e7a6"/>',1);
+    place(e,x,y,sc);e.style.animationDelay=`-${(d*2.2).toFixed(2)}s`;sky.stars.push(e)}
+  drawSky(0,performance.now()/1000)}
+addEventListener('resize',layoutSky);
 function drawSky(dt,s){const k=sky.k;
   for(const c of sky.clouds){if(!reduce)c.x-=c.v*k*dt;if(c.x<-100*k*c.sc)c.x=innerWidth+20;
-    c.u.setAttribute('transform',`translate(${f1(c.x)} ${f1(sky.top+c.y*k+Math.sin(s*.3+c.y)*2*k)}) scale(${(k*c.sc).toFixed(3)})`)}
-  if(night&&!reduce)[...$('stars').children].forEach((e,i)=>e.setAttribute('opacity',(.55+.45*Math.sin(s*1.7+sky.stars[i])).toFixed(2)));
-  for(const t of tufts)t.g.setAttribute('transform',`rotate(${reduce?0:f1(Math.sin(s*1.4+t.ph)*3+Math.sin(s*.5)*1.5)} ${t.x} 420)`)}
+    c.e.style.transform=`translate3d(${f1(c.x-4*k*c.sc)}px,${f1(sky.top+(c.y-12)*k+Math.sin(s*.3+c.y)*2*k)}px,0)`}
+  for(const t of tufts)SA(t.g,'transform',`rotate(${reduce?0:f1(Math.sin(s*1.4+t.ph)*3+Math.sin(s*.5)*1.5)} ${t.x} 420)`)}
+/* ---- only touch the DOM when a value really changed ---- */
+function SA(e,a,v){const key='_'+a;if(e[key]!==v){e[key]=v;e.setAttribute(a,v)}}
+function setHTML(e,h){if(e._h!==h){e._h=h;e.innerHTML=h}}
+/* the wobbly-ink filter on the moving drawing is costly: off on touch devices, and on desktop if frames run slow */
+const art=$('art');let ftimes=[];
+if(matchMedia('(pointer:coarse)').matches)art.removeAttribute('filter');
+function watchPerf(dt){if(ftimes===null||!art.hasAttribute('filter'))return;ftimes.push(dt);
+  if(ftimes.length>=90){const m=ftimes.slice().sort((a,b)=>a-b)[45];if(m>.021)art.removeAttribute('filter');ftimes=null}}
 function mark(text,x,y,r=6){parts.push({kind:'txt',text,x,y,born:performance.now(),r});if(text==='!')sfx('mrrp');if(text==='hmph')sfx('hmph')}
 
 /* ---- sound: everything synthesised; starts on the first click or tap ---- */
@@ -357,7 +358,7 @@ function say(m){if(m!==st.mood||st.pats!==st.saidPats){st.mood=m;st.saidPats=st.
 
 /* ---- loop ---- */
 let prev=performance.now();
-function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/1000;
+function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;watchPerf(dt);const s=now/1000;
   if(auto)runAuto(now);
   if(hand.touchUp&&now-hand.touchUp>1400){hand.in=false;hand.touchUp=0}
   const gx=hand.in?hand.tx:hand.x,gy=hand.in?hand.ty:-90;
@@ -407,37 +408,38 @@ function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;const s=now/
   if(st.act==='ear'&&st.actT>.25)st.earTw=1;st.earTw=Math.max(0,st.earTw-dt*6);
   const tw=Math.sin(st.earTw*Math.PI)*14;
   const eb=Math.max(st.sq*16,earBack*24);
-  el.earL.setAttribute('transform',`rotate(${f1(-eb+st.perk*5-(st.earSide===0?tw:0))} 180 150)`);
-  el.earR.setAttribute('transform',`rotate(${f1(eb-st.perk*5+(st.earSide===1?tw:0))} 240 150)`);
+  SA(el.earL,'transform',`rotate(${f1(-eb+st.perk*5-(st.earSide===0?tw:0))} 180 150)`);
+  SA(el.earR,'transform',`rotate(${f1(eb-st.perk*5+(st.earSide===1?tw:0))} 240 150)`);
   // head
   st.tilt=damp(st.tilt,25-5*c+tiltAdd,st.surprise>0?14:5,dt);st.headX=damp(st.headX||0,headX,5,dt);
   const sq=st.sq,jolt=st.surprise>0?-3*Math.sin(st.surprise/.7*Math.PI):0;
-  el.headRot.setAttribute('transform',`translate(${f1(st.headX)} ${f1(jolt)}) rotate(${f1(st.tilt)} 210 195)`);
-  el.headSq.setAttribute('transform',`translate(185.5 247.6) scale(${(1+.05*sq).toFixed(3)} ${(1-.1*sq).toFixed(3)}) translate(-185.5 -247.6)`);
+  SA(el.headRot,'transform',`translate(${f1(st.headX)} ${f1(jolt)}) rotate(${f1(st.tilt)} 210 195)`);
+  SA(el.headSq,'transform',`translate(185.5 247.6) scale(${(1+.05*sq).toFixed(3)} ${(1-.1*sq).toFixed(3)}) translate(-185.5 -247.6)`);
   const bp=st.press*(r==='body'?1:0);
-  el.bodyG.setAttribute('transform',`translate(208 420) scale(${(1+.025*bp).toFixed(3)} ${(1-.035*bp).toFixed(3)}) translate(-208 -420)`);
+  SA(el.bodyG,'transform',`translate(208 420) scale(${(1+.025*bp).toFixed(3)} ${(1-.035*bp).toFixed(3)}) translate(-208 -420)`);
   // face
   const key=eyes+mouth;
-  el.eyes.innerHTML=eyeSVG(eyes,{lx:st.lookX,ly:st.lookY,lid:eyes==='open'||eyes==='wide'?lid:1,cy:184-5*c-2*sq,ey:192+sq});
-  if(key!==st.mode){st.mode=key;el.mouth.innerHTML=MOUTH[mouth]}
-  el.blush.setAttribute('opacity',(.35+.65*c-(st.annoy>0?.2:0)).toFixed(2));
+  setHTML(el.eyes,eyeSVG(eyes,{lx:st.lookX,ly:st.lookY,lid:eyes==='open'||eyes==='wide'?lid:1,cy:184-5*c-2*sq,ey:192+sq}));
+  if(key!==st.mode){st.mode=key;setHTML(el.mouth,MOUTH[mouth])}
+  SA(el.blush,'opacity',(.35+.65*c-(st.annoy>0?.2:0)).toFixed(2));
   st.tailA=damp(st.tailA,tailA,3,dt);st.thump+=dt*tailSpd;
   drawTail(reduce?0:st.thump,st.tailA);
-  el.whL.setAttribute('transform',`rotate(${f1((reduce?0:Math.sin(s*3)*1.5)+4*sq-(eyes==='wide'?4:0))} 172 205)`);
-  el.whR.setAttribute('transform',`rotate(${f1(-(reduce?0:Math.sin(s*3+1)*1.5)-4*sq+(eyes==='wide'?4:0))} 248 205)`);
-  st.purrV=damp(st.purrV||0,beingPat?1:0,beingPat?6:3,dt);el.purr.setAttribute('opacity',(st.purrV*.9).toFixed(2));el.purr.setAttribute('transform',`translate(${reduce?0:f1(Math.sin(s*40)*.8)} 0)`);
+  SA(el.whL,'transform',`rotate(${f1((reduce?0:Math.sin(s*3)*1.5)+4*sq-(eyes==='wide'?4:0))} 172 205)`);
+  SA(el.whR,'transform',`rotate(${f1(-(reduce?0:Math.sin(s*3+1)*1.5)-4*sq+(eyes==='wide'?4:0))} 248 205)`);
+  st.purrV=damp(st.purrV||0,beingPat?1:0,beingPat?6:3,dt);SA(el.purr,'opacity',(st.purrV*.9).toFixed(2));SA(el.purr,'transform',`translate(${reduce?0:f1(Math.sin(s*40)*.8)} 0)`);
   // the inked arm
   const press=st.press*7-st.bump*3;
-  el.hand.setAttribute('transform',`translate(${f1(hand.x)} ${f1(hand.y+press)}) rotate(${f1(st.tilt-4)}) translate(-213 -136)`);
+  SA(el.hand,'transform',`translate(${f1(hand.x)} ${f1(hand.y+press)}) rotate(${f1(st.tilt-4)}) translate(-213 -136)`);
   for(let i=parts.length-1;i>=0;i--)if(now-parts[i].born>1700)parts.splice(i,1);
-  el.fx.innerHTML=parts.map(p=>{const a=(now-p.born)/1000,o=Math.max(0,1-a/1.7).toFixed(2),y=p.y-a*42,sc=(.8+.35*Math.min(a,1)).toFixed(2);
+  setHTML(el.fx,parts.map(p=>{const a=(now-p.born)/1000,o=Math.max(0,1-a/1.7).toFixed(2),y=p.y-a*42,sc=(.8+.35*Math.min(a,1)).toFixed(2);
     const tr=`translate(${f1(p.x+Math.sin(a*4)*4)} ${f1(y)}) rotate(${f1(p.r)}) scale(${sc})`;
     return p.kind==='heart'?`<path transform="${tr}" opacity="${o}" fill="#f29aa0" d="M0 3C-6 -4 -14 3 0 13C14 3 6 -4 0 3Z"/>`
-      :`<text transform="${tr}" opacity="${o}" style="fill:var(--line)" stroke="none" font-family="Gaegu, sans-serif" font-weight="700" font-size="${p.text==='pat'?20:24}">${p.text}</text>`}).join('');
+      :`<text transform="${tr}" opacity="${o}" style="fill:var(--line)" stroke="none" font-family="Gaegu, sans-serif" font-weight="700" font-size="${p.text==='pat'?20:24}">${p.text}</text>`}).join(''));
   drawSky(dt,s);
   if(purrG)purrG.gain.value=damp(purrG.gain.value,soundOn&&beingPat?.4+.35*c:0,beingPat?6:3,dt);
   if(night&&soundOn&&ac){cricketT-=dt;if(cricketT<0){cricketT=.6+Math.random()*1.4;sfx('cricket')}}
   requestAnimationFrame(frame)}
+layoutSky();
 requestAnimationFrame(frame);
 }
 </script>
